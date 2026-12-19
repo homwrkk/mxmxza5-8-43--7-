@@ -1,7 +1,7 @@
 # Applies the standard security settings and the "Protect main" ruleset to a GitHub repo.
 # Usage: .\scripts\github-security-setup.ps1 imprst/REPO_NAME
 # Requires the GitHub CLI (gh), logged in with an account that has admin access to the repo.
-# Dependency graph and CodeQL are not changed by this script; check them manually in Settings.
+# Dependency graph is not changed by this script; check it manually in Settings.
 
 param(
     [Parameter(Mandatory = $true)]
@@ -63,6 +63,14 @@ Invoke-Step "Dependabot alerts" {
 
 Invoke-Step "Dependabot security updates" {
     Invoke-Gh @('api', '-X', 'PUT', "repos/$Repo/automated-security-fixes")
+}
+
+Invoke-Step "Private vulnerability reporting" {
+    Invoke-Gh @('api', '-X', 'PUT', "repos/$Repo/private-vulnerability-reporting")
+}
+
+Invoke-Step "CodeQL default setup" {
+    Invoke-Gh @('api', '-X', 'PATCH', "repos/$Repo/code-scanning/default-setup", '--input', '-') '{"state":"configured"}'
 }
 
 $securityBody = @{
