@@ -89,6 +89,7 @@ Open Settings > Advanced Security and Settings > Rules.
 ## Known gaps
 
 - **Secret scanning non-provider patterns:** GitHub reports this as disabled and does not show a toggle for this repository. The script does not set or check it.
+- **Secret scanning validity checks:** GitHub reports this as disabled. The script does not set or check it. It is a minor option and can be ignored.
 - **AI Scan options, Grouped security updates, Agentic autofix:** off, and the script does not set them.
 
 ## How the ruleset affects your work
