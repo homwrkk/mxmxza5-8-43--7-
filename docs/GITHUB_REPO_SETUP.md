@@ -24,13 +24,26 @@ Use this checklist whenever a repository is imported or created. Repository file
 
 ## Step 2: Run the script
 
-Open PowerShell or Command Prompt in the repository root (the folder containing `scripts`), then run:
+Option A: from the repository root (the folder containing `scripts`). Do not `cd` anywhere first, because `.\scripts\...` is relative to the current folder:
 
 ```
 powershell -ExecutionPolicy Bypass -File .\scripts\github-security-setup.ps1 OWNER/REPO
 ```
 
+Option B: from the saved copy folder, using the script that lives outside the repo (for example `C:\Scripts`):
+
+```
+cd C:\Scripts
+powershell -ExecutionPolicy Bypass -File .\github-security-setup.ps1 OWNER/REPO
+```
+
 Replace `OWNER/REPO` with the repository, for example `imprst/mxmxza5-8-43--5-`.
+
+### Where the script lives
+
+- GitHub (always current): https://github.com/imprst/mxmxza5-8-43--5- at `scripts/github-security-setup.ps1`
+- Saved copy on this computer: `C:\Scripts\github-security-setup.ps1`
+- Local repository folder: _(add the path here)_
 
 Every step should print `[ok]`:
 
