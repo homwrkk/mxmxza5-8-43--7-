@@ -1,5 +1,5 @@
 # Applies the standard security settings and the "Protect main" ruleset to a GitHub repo.
-# Usage: .\github-security-setup.ps1 imprst/REPO_NAME
+# Usage: .\scripts\github-security-setup.ps1 imprst/REPO_NAME
 # Requires the GitHub CLI (gh), logged in with an account that has admin access to the repo.
 # Dependency graph and CodeQL are not changed by this script; check them manually in Settings.
 
@@ -116,12 +116,25 @@ Invoke-Step "Ruleset '$RulesetName'" {
     }
 }
 
+Invoke-Step "Verify secret scanning settings" {
+    $current = Invoke-Gh @('api', "repos/$Repo", '--jq', '.security_and_analysis') | ConvertFrom-Json
+    foreach ($name in @('secret_scanning', 'secret_scanning_push_protection', 'secret_scanning_non_provider_patterns')) {
+        if ($current.$name.status -ne 'enabled') { throw "$name is $($current.$name.status)" }
+    }
+}
+
+Invoke-Step "Verify Dependabot alerts" {
+    Invoke-Gh @('api', "repos/$Repo/vulnerability-alerts")
+}
+
 Write-Host ""
 Write-Host "Current settings on $Repo"
 & gh api "repos/$Repo" --jq '.security_and_analysis' 2>&1
 & gh api "repos/$Repo/rulesets" --jq '.[] | .name, .enforcement' 2>&1
-& gh api "repos/$Repo/vulnerability-alerts" *> $null
-if ($LASTEXITCODE -eq 0) { Write-Host "Dependabot alerts: enabled" } else { Write-Host "Dependabot alerts: not enabled" }
+
+Write-Host ""
+Write-Host "Dependabot malware alerts cannot be set by this script. Turn them on manually:"
+Write-Host "  Settings > Advanced Security > Dependabot malware alerts > Enable"
 
 Write-Host ""
 if ($failures.Count -eq 0) {
