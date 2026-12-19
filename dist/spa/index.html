@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>HotelPass | Hotel Guest Services</title>
+    <title>Luxury Hotel - Special Guest Experience</title>
     <script>
       (function () {
         var hostname = location.hostname;
@@ -11,7 +11,7 @@
           var cachedTheme = JSON.parse(localStorage.getItem("hotel-theme:" + hostname) || "null");
           for (var name in cachedTheme) document.documentElement.style.setProperty(name, cachedTheme[name]);
           var cachedTenant = JSON.parse(localStorage.getItem("hotel-tenant:" + hostname) || "null");
-          if (cachedTenant && cachedTenant.name) document.title = cachedTenant.name + " | HotelPass";
+          if (cachedTenant && cachedTenant.name) document.title = cachedTenant.name + " Special Guest Experience";
         } catch (error) {}
         try {
           var mode = localStorage.getItem("theme");
@@ -28,14 +28,14 @@
           })
           .then(function (result) {
             var tenant = result.ok && result.payload && result.payload.organizationId ? result.payload : null;
-            if (tenant && tenant.name) document.title = tenant.name + " | HotelPass";
+            if (tenant && tenant.name) document.title = tenant.name + " Special Guest Experience";
             return result;
           })
           .catch(function () { return null; });
       })();
     </script>
-    <script type="module" crossorigin src="/assets/index-B75z3zIs.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-C7duHy9e.css">
+    <script type="module" crossorigin src="/assets/index-Cy1O7hhM.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-zl-7EQ4u.css">
   </head>
 
   <body>
