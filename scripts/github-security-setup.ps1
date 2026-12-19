@@ -67,13 +67,12 @@ Invoke-Step "Dependabot security updates" {
 
 $securityBody = @{
     security_and_analysis = @{
-        secret_scanning                      = @{ status = 'enabled' }
-        secret_scanning_push_protection      = @{ status = 'enabled' }
-        secret_scanning_non_provider_patterns = @{ status = 'enabled' }
+        secret_scanning                 = @{ status = 'enabled' }
+        secret_scanning_push_protection = @{ status = 'enabled' }
     }
 } | ConvertTo-Json -Depth 5 -Compress
 
-Invoke-Step "Secret scanning, push protection, non-provider patterns" {
+Invoke-Step "Secret scanning, push protection" {
     Invoke-Gh @('api', '-X', 'PATCH', "repos/$Repo", '--input', '-') $securityBody
 }
 
@@ -118,7 +117,7 @@ Invoke-Step "Ruleset '$RulesetName'" {
 
 Invoke-Step "Verify secret scanning settings" {
     $current = Invoke-Gh @('api', "repos/$Repo", '--jq', '.security_and_analysis') | ConvertFrom-Json
-    foreach ($name in @('secret_scanning', 'secret_scanning_push_protection', 'secret_scanning_non_provider_patterns')) {
+    foreach ($name in @('secret_scanning', 'secret_scanning_push_protection')) {
         if ($current.$name.status -ne 'enabled') { throw "$name is $($current.$name.status)" }
     }
 }
