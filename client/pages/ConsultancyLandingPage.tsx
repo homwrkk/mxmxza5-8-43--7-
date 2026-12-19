@@ -192,7 +192,6 @@ const ConsultancyLandingPage = () => {
               </div>
             </div>
           </div>
-          <div className="mx-auto max-w-7xl px-5 pb-6 sm:px-8 sm:pb-9"><p className="text-[10px] leading-5 text-white/45">Image for illustration. No client results or performance figures are implied.</p></div>
         </section>
 
         <section id="approach" className="scroll-mt-24 px-5 pb-20 pt-28 sm:px-8 sm:pb-28 sm:pt-36">
