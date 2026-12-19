@@ -160,13 +160,13 @@ const ConsultancyLandingPage = () => {
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1.04fr_.96fr] lg:gap-16 lg:py-24">
             <div className="max-w-2xl">
               <p className="mb-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#e8b76b]"><span className="h-px w-9 bg-[#e8b76b]" />Hospitality Consulting</p>
-              <h1 className="font-serif text-[clamp(3rem,6.2vw,5.4rem)] leading-[0.98] tracking-[-0.045em]">Better hotel performance starts with <span className="text-[#e8b76b]">clearer workflows</span></h1>
+              <h1 className="font-serif text-[clamp(3rem,6.2vw,5.4rem)] leading-[0.98] tracking-[-0.045em]">Better hotel performance starts with <span className="whitespace-nowrap text-[#e8b76b]">clearer workflows</span></h1>
               <p className="mt-6 max-w-2xl text-xl leading-8 text-white/90 sm:text-[22px] sm:whitespace-nowrap">Improve your daily operations, guest experience, and finances.</p>
               <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <a href="#discovery" className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-[#e8b76b] px-7 text-sm font-semibold text-[#18352f] transition-colors hover:bg-[#f0c985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#18352f]">Request a discovery conversation <ArrowRight className="h-4 w-4" /></a>
                 <a href="#approach" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full border border-white/20 px-7 text-sm font-medium text-white transition-colors hover:bg-white/10">Explore our approach <ArrowDown className="h-4 w-4" /></a>
               </div>
-              <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3 border-t border-white/15 pt-6 text-xs uppercase tracking-[0.12em] text-white/55">
+              <div className="mt-10 flex flex-col gap-3 border-t border-white/15 pt-6 text-xs uppercase tracking-[0.12em] text-white/55">
                 <span className="flex items-center gap-2"><Check className="h-4 w-4 text-[#e8b76b]" />Guest experience and operations</span>
                 <span className="flex items-center gap-2"><Check className="h-4 w-4 text-[#e8b76b]" />Strategy shaped around your hotel</span>
                 <span className="flex items-center gap-2"><Check className="h-4 w-4 text-[#e8b76b]" />Practical workflows and follow-through</span>
