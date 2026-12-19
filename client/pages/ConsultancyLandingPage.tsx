@@ -159,7 +159,7 @@ const ConsultancyLandingPage = () => {
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_8%_16%,rgba(190,143,83,0.20),transparent_40%),linear-gradient(120deg,#18352f_0%,#20473e_58%,#18352f_100%)]" />
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1.04fr_.96fr] lg:gap-16 lg:py-24">
             <div className="max-w-2xl">
-              <p className="mb-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#e8b76b]"><span className="h-px w-9 bg-[#e8b76b]" />For hotel owners and operators</p>
+              <p className="mb-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#e8b76b]"><span className="h-px w-9 bg-[#e8b76b]" />Hospitality Consulting</p>
               <h1 className="font-serif text-[clamp(3rem,6.2vw,5.4rem)] leading-[0.98] tracking-[-0.045em]">Better performance starts with <span className="text-[#e8b76b]">clearer processes.</span></h1>
               <p className="mt-6 max-w-xl text-xl leading-8 text-white/90 sm:text-2xl">Improve your hotel’s performance through clearer day-to-day operations and better guest experiences.</p>
               <p className="mt-5 max-w-xl text-base leading-7 text-white/70 sm:text-lg">From booking, dining, and events to the routines that support each guest, we help hotel teams make the whole experience work better.</p>
