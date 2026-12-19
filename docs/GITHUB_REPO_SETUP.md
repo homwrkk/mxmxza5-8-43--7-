@@ -69,12 +69,17 @@ If a step prints `[fail]`, read the message beneath it, fix that setting, and ru
 
 ## Step 5: Verify in GitHub Settings
 
-Open Settings > Advanced Security and Settings > Rules:
+Open Settings > Advanced Security and Settings > Rules.
+
+**Manual (you must turn these on yourself):**
+
+- [ ] Dependency graph: On
+- [ ] Malware alerts: On
+
+**Set by the script (check only):**
 
 - [ ] Private vulnerability reporting: enabled
-- [ ] Dependency graph: On
 - [ ] Dependabot alerts: On
-- [ ] Malware alerts: On
 - [ ] Dependabot security updates: On
 - [ ] CodeQL analysis: Default setup, configured
 - [ ] Secret Protection: enabled, with Push protection On
