@@ -157,7 +157,7 @@ const ConsultancyLandingPage = () => {
       <main>
         <section id="top" className="relative isolate overflow-hidden bg-[#18352f] text-white">
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_8%_16%,rgba(190,143,83,0.20),transparent_40%),linear-gradient(120deg,#18352f_0%,#20473e_58%,#18352f_100%)]" />
-          <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1.04fr_.96fr] lg:gap-16 lg:pb-20 lg:pt-[38px]">
+          <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1.04fr_.96fr] lg:gap-16 lg:pb-20 lg:pt-9">
             <div className="max-w-2xl">
               <p className="mb-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#e8b76b]"><span className="h-px w-9 bg-[#e8b76b]" />Hospitality Consulting</p>
               <h1 className="font-serif text-[clamp(3rem,6.2vw,5.4rem)] leading-[0.98] tracking-[-0.045em]">Better hotel performance starts with <span className="whitespace-nowrap text-[#e8b76b]">clearer workflows</span></h1>
