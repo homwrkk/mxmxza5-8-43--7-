@@ -29,7 +29,7 @@ const serviceAreas = [
     icon: Workflow,
     number: "01",
     title: "Day-to-day operations",
-    description: "Clarify how tasks, service issues, checklists, evidence, and handoffs move through the team, with clearer ownership and follow-through.",
+    description: "Clarify how tasks, service issues, scheduled maintenance, evidence, and handoffs move through the team. Automated notifications keep ownership and follow-through visible.",
     note: "Built around selected task and issue workflows",
   },
   {
@@ -62,7 +62,7 @@ const deliverySteps = [
   {
     number: "03",
     title: "Set up and train",
-    description: "Configure the selected workflow, prepare roles and records, and help the named team members get comfortable using it.",
+    description: "Configure the selected workflow, including scheduled maintenance and automated notifications, prepare roles and records, and help the named team members get comfortable using it.",
   },
   {
     number: "04",
@@ -202,11 +202,11 @@ const ConsultancyLandingPage = () => {
             </div>
             <div className="max-w-2xl">
               <p className="text-lg leading-8 text-[#18352f]/75">Hotel performance is shaped by both what guests experience and how the property operates every day. We look at the full picture: guest journeys such as booking, dining, and events, alongside the team workflows, service follow-through, and records that help deliver them.</p>
-              <p className="mt-5 text-base leading-7 text-[#18352f]/65">Clearer workflows make the work visible: tasks, evidence, and team reviews show what is happening day to day. That visibility becomes insight for decisions, monitoring, and improvement across operations, guest experience, and finances. You remain in charge of your operating decisions.</p>
+              <p className="mt-5 text-base leading-7 text-[#18352f]/65">Clearer workflows make the work visible: tasks, evidence, and team reviews show what is happening day to day. Live, team-level insight turns that record into decisions, monitoring, and improvement across operations, guest experience, and finances. You remain in charge of your operating decisions.</p>
               <div className="mt-8 grid gap-4 border-t border-[#18352f]/15 pt-7 sm:grid-cols-3">
                 <div><p className="font-serif text-2xl">Guest experience</p><p className="mt-2 text-sm leading-6 text-[#18352f]/60">Booking, dining, events, and service touchpoints.</p></div>
                 <div><p className="font-serif text-2xl">Operations</p><p className="mt-2 text-sm leading-6 text-[#18352f]/60">The team workflows and records behind delivery.</p></div>
-                <div><p className="font-serif text-2xl">Performance</p><p className="mt-2 text-sm leading-6 text-[#18352f]/60">Insight from visible workflows to guide decisions and improvement.</p></div>
+                <div><p className="font-serif text-2xl">Performance</p><p className="mt-2 text-sm leading-6 text-[#18352f]/60">Live, team-level insight from visible workflows to guide decisions and improvement.</p></div>
               </div>
             </div>
           </div>
@@ -249,7 +249,7 @@ const ConsultancyLandingPage = () => {
               <div className="p-7 sm:p-10 lg:p-12">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e8b76b]">Measured with care</p>
                 <h3 className="mt-4 font-serif text-3xl leading-tight sm:text-4xl">Make progress visible in the work.</h3>
-                <p className="mt-5 text-sm leading-7 text-white/65">Before implementation, we agree how progress will be reviewed and which available records can support that review. Measures are chosen with your hotel and should reflect the guest experience or operational outcome you want to improve.</p>
+                <p className="mt-5 text-sm leading-7 text-white/65">Before implementation, we agree how progress will be reviewed, using live records from tasks, evidence, and team reviews. Measures are chosen with your hotel and should reflect the guest experience or operational outcome you want to improve.</p>
               </div>
               <div className="grid gap-px bg-white/10 sm:grid-cols-2">
                 {measures.map((measure) => <div key={measure} className="flex items-start gap-3 bg-[#18352f] p-6 sm:p-8"><ClipboardCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#e8b76b]" /><p className="text-sm leading-6 text-white/80">{measure}</p></div>)}
