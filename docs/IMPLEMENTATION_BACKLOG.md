@@ -20,7 +20,13 @@ Replace hard-coded sample metrics on `/management` with live data from tasks, re
 
 - Page references: `client/pages/ConsultancyLandingPage.tsx` (approach paragraph, Performance column, Measured with care section)
 
-## 4. Relabel "Worker" as "Team"
+## 4. Free trial
+
+The `/consultancy` hero button reads "Start free trial" and links to `/register`. No trial exists yet: no trial period, trial status, or billing trial logic. `client/pages/BillingPlansPage.tsx` still shows placeholder upgrade alerts.
+
+- Page references: `client/pages/ConsultancyLandingPage.tsx` (hero primary button)
+
+## 5. Relabel "Worker" as "Team"
 
 Replace user-visible "Worker" wording with "Team" on `/register` and elsewhere. Decide first whether this is copy-only (keeping the internal `worker` role value and routes) or a full role and schema rename with migration.
 
