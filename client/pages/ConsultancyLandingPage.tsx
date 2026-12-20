@@ -202,11 +202,11 @@ const ConsultancyLandingPage = () => {
             </div>
             <div className="max-w-2xl">
               <p className="text-lg leading-8 text-[#18352f]/75">Hotel performance is shaped by both what guests experience and how the property operates every day. We look at the full picture: guest journeys such as booking, dining, and events, alongside the team workflows, service follow-through, and records that help deliver them.</p>
-              <p className="mt-5 text-base leading-7 text-[#18352f]/65">We discover what can improve, develop a suitable strategy, and provide personalized solutions to improve your operations and guest experience. You remain in charge of your operating decisions, which we can also manage for you if you choose.</p>
+              <p className="mt-5 text-base leading-7 text-[#18352f]/65">Clearer workflows make the work visible: tasks, evidence, and team reviews show what is happening day to day. That visibility becomes insight for decisions, monitoring, and improvement across operations, guest experience, and finances. You remain in charge of your operating decisions.</p>
               <div className="mt-8 grid gap-4 border-t border-[#18352f]/15 pt-7 sm:grid-cols-3">
                 <div><p className="font-serif text-2xl">Guest experience</p><p className="mt-2 text-sm leading-6 text-[#18352f]/60">Booking, dining, events, and service touchpoints.</p></div>
                 <div><p className="font-serif text-2xl">Operations</p><p className="mt-2 text-sm leading-6 text-[#18352f]/60">The team workflows and records behind delivery.</p></div>
-                <div><p className="font-serif text-2xl">Performance</p><p className="mt-2 text-sm leading-6 text-[#18352f]/60">A joined-up view of what the hotel wants to improve.</p></div>
+                <div><p className="font-serif text-2xl">Performance</p><p className="mt-2 text-sm leading-6 text-[#18352f]/60">Insight from visible workflows to guide decisions and improvement.</p></div>
               </div>
             </div>
           </div>
