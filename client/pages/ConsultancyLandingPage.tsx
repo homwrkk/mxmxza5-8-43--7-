@@ -162,8 +162,8 @@ const ConsultancyLandingPage = () => {
               <h1 className="font-serif text-[clamp(3rem,6.2vw,5.4rem)] leading-[0.98] tracking-[-0.045em]">Better hotel performance starts with <span className="whitespace-nowrap text-[#e8b76b]">clearer workflows</span></h1>
               <p className="mt-6 max-w-2xl text-xl leading-8 text-white/90 sm:text-[22px]">Gain strategic insights that empower your team, elevate your guest experience, and streamline your finances.</p>
               <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Link to="/register" className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-[#e8b76b] px-7 text-sm font-semibold text-[#18352f] transition-colors hover:bg-[#f0c985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#18352f]">Start 14-day free trial <ArrowRight className="h-4 w-4" /></Link>
-                <p className="text-base text-white/65">No credit card required.</p>
+                <Link to="/register" className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-[#e8b76b] px-7 text-sm font-semibold text-[#18352f] transition-colors hover:bg-[#f0c985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#18352f]">Start free trial <ArrowRight className="h-4 w-4" /></Link>
+                <p className="text-base text-white/65">14-day free trial. No credit card required.</p>
               </div>
               <div className="mt-10 flex flex-col gap-3 border-t border-white/15 pt-6 text-xs uppercase tracking-[0.12em] text-white/55">
                 <span className="flex items-center gap-2"><Check className="h-4 w-4 text-[#e8b76b]" />Guest experience and operations</span>
