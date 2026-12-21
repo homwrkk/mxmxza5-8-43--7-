@@ -529,6 +529,9 @@ const RegisterPage: React.FC = () => {
         <p className="text-muted-foreground">
           Select the role that best describes you to personalize your experience
         </p>
+        <p className="mt-3 text-sm text-sheraton-navy">
+          Guests, managers, and external vendors start a 14-day free trial when they create their account. No credit card required.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

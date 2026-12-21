@@ -22,7 +22,20 @@ Replace hard-coded sample metrics on `/management` with live data from tasks, re
 
 ## 4. Free trial
 
-The `/consultancy` hero button reads "Start free trial" and links to `/register`. No trial exists yet: no trial period, trial status, or billing trial logic. `client/pages/BillingPlansPage.tsx` still shows placeholder upgrade alerts.
+The `/consultancy` hero button reads "Start free trial" and links to `/register`.
+
+Implemented:
+
+- Trial record created when a guest, manager, or external vendor profile is saved (`supabase/migrations/20261215100000_account_free_trials.sql`). Internal staff get no trial.
+- Countdown banner in the last 3 days, plus read-only and archived notices (`client/components/layout/FreeTrialBanner.tsx`).
+- 15-minute sweep (`supabase/migrations/20261215110000_account_free_trials_schedule.sql`, `supabase/functions/account-free-trials/index.ts`) that sends the 3-day reminder and ended email through Brevo, marks trials read-only at expiry, and archives read-only accounts 30 days later.
+
+Still missing:
+
+- `client/pages/BillingPlansPage.tsx` still shows placeholder upgrade alerts. No plan purchase or card capture exists yet.
+- Read-only status only shows a banner. Writes are not blocked at the data layer.
+- Existing accounts created before this change have no trial record and are not affected.
+- Deployment needs the `account_free_trials_secret` vault secret, the `app.account_free_trials_url` setting, and the Edge Function secrets `ACCOUNT_FREE_TRIALS_SECRET`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, and `PUBLIC_APP_URL`.
 
 Agreed terms:
 
