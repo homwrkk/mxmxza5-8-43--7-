@@ -49,7 +49,7 @@ Account rules:
 Open questions and recommendations:
 
 - Flutterwave card storage: not confirmed. No tokenisation or recurring-charge code exists in the repo (searched `server/routes/flutterwave.ts` and the TypeScript sources). Recommendation: verify with Flutterwave's documentation or support that card tokens or payment plans are available for the account before designing the billing flow. If they are not, plan for the user to re-enter the card or pay manually at each renewal.
-- Pre-expiry email timing: recommendation is one email at the three-day mark that coincides with the countdown and plan prompt, plus one email on the day the trial ends. The day-of email informs the user of the read-only state. The three-day email is the only reminder before expiry, which avoids sending several messages. Confirm this before building.
+- Pre-expiry email timing: recommendation is one pre-expiry email sent at the three-day mark, alongside the countdown and plan prompt. Send a second email when the trial ends to tell the user the account is now read-only and scheduled for deletion in 30 days. Confirm this before building.
 - Staff seats and vendor limits: not yet defined. Recommendation: set hotel tiers by staff seat count (for example, a small tier that covers a typical property's management and key staff, with higher tiers adding more seats), and set vendor and guest tiers by the number of active business users or jobs. Set the exact numbers when pricing is decided.
 
 - Page references: `client/pages/ConsultancyLandingPage.tsx` (hero primary button)
