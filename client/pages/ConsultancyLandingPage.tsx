@@ -175,7 +175,7 @@ const ConsultancyLandingPage = () => {
             <div className="relative mx-auto w-full max-w-[610px] lg:ml-auto">
               <div className="absolute -left-5 -top-5 h-28 w-28 rounded-full border border-[#e8b76b]/35 sm:-left-8 sm:-top-8 sm:h-40 sm:w-40" />
               <div className="relative overflow-hidden rounded-[2rem] border border-white/15 bg-white/5 p-2 shadow-2xl shadow-black/25">
-                <img src="/images/hospitality-poolside.jpg" alt="Wooden lounge chairs beside a pool surrounded by palm trees." className="h-[390px] w-full rounded-[1.5rem] object-cover object-center sm:h-[500px]" fetchPriority="high" />
+                <img src="/images/hospitality-hero.jpg" alt="A guest with a suitcase checking his phone beside a hotel window." className="h-[390px] w-full rounded-[1.5rem] object-cover object-center sm:h-[500px]" fetchPriority="high" />
                 <div className="absolute inset-x-2 bottom-2 rounded-b-[1.5rem] bg-gradient-to-t from-[#102820]/95 via-[#102820]/65 to-transparent px-6 pb-6 pt-24 sm:px-8 sm:pb-8">
                   <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e8b76b]">Hospitality, experienced end to end</p>
                   <p className="mt-2 max-w-sm font-serif text-2xl leading-tight text-white sm:text-3xl">Guest experience and hotel operations work together.</p>
