@@ -38,11 +38,18 @@ Existing infrastructure to build on:
 - Payments: Flutterwave, used in `server/routes/flutterwave.ts`. Confirm recurring or tokenised card support before design.
 - Scheduling: `pg_cron`, used in `supabase/migrations/20261117100000_books_fx_refresh_schedule.sql`.
 
+Account rules:
+
+- Hotel manager accounts (the organization) get the free trial and then paid plans. Hotel tiers include a generous number of staff seats per tier.
+- External vendor accounts (plumbers, contractors, suppliers) are separate business accounts with their own tiers. They also get the 14-day free trial and then pay.
+- Internal hotel staff (chefs, waiters, and similar) do not pay or get a trial. They operate under their hotel's plan.
+- Archived data is kept in Supabase indefinitely, like other data. Retention must match the privacy notice.
+
 Open questions:
 
-- Is the trial per organization (the manager account) or per user?
-- Which account roles get the trial?
-- How long archived data is retained, and does that match the privacy notice?
+- Confirm Flutterwave supports saving a card for post-trial recurring charges.
+- Confirm whether the pre-expiry email is sent once at the three-day mark, or also at another point before expiry. The current bullets say both "send an email at the same time" and "email before expiry".
+- Define the staff seat count per hotel tier and the vendor tier limits.
 
 - Page references: `client/pages/ConsultancyLandingPage.tsx` (hero primary button)
 
