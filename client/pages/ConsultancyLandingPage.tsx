@@ -166,6 +166,7 @@ const ConsultancyLandingPage = () => {
                 <Link to="/register" className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-[#e8b76b] px-7 text-sm font-semibold text-[#18352f] transition-colors hover:bg-[#f0c985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#18352f]">Start free trial <ArrowRight className="h-4 w-4" /></Link>
                 <a href="#approach" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full border border-white/20 px-7 text-sm font-medium text-white transition-colors hover:bg-white/10">Explore our approach <ArrowDown className="h-4 w-4" /></a>
               </div>
+              <p className="mt-3 text-sm text-white/65">14-day free trial. No credit card required.</p>
               <div className="mt-10 flex flex-col gap-3 border-t border-white/15 pt-6 text-xs uppercase tracking-[0.12em] text-white/55">
                 <span className="flex items-center gap-2"><Check className="h-4 w-4 text-[#e8b76b]" />Guest experience and operations</span>
                 <span className="flex items-center gap-2"><Check className="h-4 w-4 text-[#e8b76b]" />Strategy shaped around your hotel</span>
