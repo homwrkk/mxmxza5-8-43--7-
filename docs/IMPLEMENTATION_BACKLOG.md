@@ -42,14 +42,15 @@ Account rules:
 
 - Hotel manager accounts (the organization) get the free trial and then paid plans. Hotel tiers include a generous number of staff seats per tier.
 - External vendor accounts (plumbers, contractors, suppliers) are separate business accounts with their own tiers. They also get the 14-day free trial and then pay.
+- Guest accounts are separate paid accounts with their own tiers. They also get the 14-day free trial and then pay.
 - Internal hotel staff (chefs, waiters, and similar) do not pay or get a trial. They operate under their hotel's plan.
 - Archived data is kept in Supabase indefinitely, like other data. Retention must match the privacy notice.
 
-Open questions:
+Open questions and recommendations:
 
-- Confirm Flutterwave supports saving a card for post-trial recurring charges.
-- Confirm whether the pre-expiry email is sent once at the three-day mark, or also at another point before expiry. The current bullets say both "send an email at the same time" and "email before expiry".
-- Define the staff seat count per hotel tier and the vendor tier limits.
+- Flutterwave card storage: not confirmed. No tokenisation or recurring-charge code exists in the repo (searched `server/routes/flutterwave.ts` and the TypeScript sources). Recommendation: verify with Flutterwave's documentation or support that card tokens or payment plans are available for the account before designing the billing flow. If they are not, plan for the user to re-enter the card or pay manually at each renewal.
+- Pre-expiry email timing: recommendation is one email at the three-day mark that coincides with the countdown and plan prompt, plus one email on the day the trial ends. The day-of email informs the user of the read-only state. The three-day email is the only reminder before expiry, which avoids sending several messages. Confirm this before building.
+- Staff seats and vendor limits: not yet defined. Recommendation: set hotel tiers by staff seat count (for example, a small tier that covers a typical property's management and key staff, with higher tiers adding more seats), and set vendor and guest tiers by the number of active business users or jobs. Set the exact numbers when pricing is decided.
 
 - Page references: `client/pages/ConsultancyLandingPage.tsx` (hero primary button)
 
