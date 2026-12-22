@@ -1,11 +1,15 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 
 type TrialRow = { user_id: string; ends_at: string; archive_at: string | null };
 type Recipient = { user_id: string; email: string; first_name: string | null };
+type NoticeKind = "ending_reminder" | "ended_notice";
+type Email = { subject: string; textContent: string };
 
 const reminderWindowMs = 3 * 24 * 60 * 60 * 1000;
 const readOnlyRetentionMs = 30 * 24 * 60 * 60 * 1000;
+// Longer than the function timeout, so a claim this old can only come from a crashed run.
+const staleClaimMs = 10 * 60 * 1000;
 
 const required = (name: string): string => {
   const value = process.env[name];
@@ -18,7 +22,7 @@ const formatDate = (iso: string) =>
 
 const greeting = (recipient: Recipient) => `Hi ${recipient.first_name || "there"},`;
 
-const sendEmail = async (recipient: Recipient, subject: string, textContent: string) => {
+const sendEmail = async (recipient: Recipient, { subject, textContent }: Email): Promise<string | null> => {
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": required("BREVO_API_KEY"), "content-type": "application/json", accept: "application/json" },
@@ -30,6 +34,96 @@ const sendEmail = async (recipient: Recipient, subject: string, textContent: str
     }),
   });
   if (!response.ok) throw new Error(`Brevo rejected the email with status ${response.status}`);
+  const body = (await response.json().catch(() => ({}))) as { messageId?: string };
+  return body.messageId ?? null;
+};
+
+const claimNotice = async (client: SupabaseClient, kind: NoticeKind, userId: string, nowIso: string) => {
+  const result = await client
+    .from("account_free_trials")
+    .update({ [`${kind}_status`]: "sending", [`${kind}_claimed_at`]: nowIso, updated_at: nowIso })
+    .eq("user_id", userId)
+    .eq(`${kind}_status`, "pending")
+    .select("user_id");
+  if (result.error) throw result.error;
+  return (result.data ?? []).length > 0;
+};
+
+const releaseNotice = async (client: SupabaseClient, kind: NoticeKind, userId: string, nowIso: string) => {
+  const result = await client
+    .from("account_free_trials")
+    .update({ [`${kind}_status`]: "pending", [`${kind}_claimed_at`]: null, updated_at: nowIso })
+    .eq("user_id", userId)
+    .eq(`${kind}_status`, "sending");
+  if (result.error) throw result.error;
+};
+
+const markNoticeSent = async (
+  client: SupabaseClient,
+  kind: NoticeKind,
+  userId: string,
+  messageId: string | null,
+  nowIso: string,
+) => {
+  const result = await client
+    .from("account_free_trials")
+    .update({
+      [`${kind}_status`]: "sent",
+      [`${kind}_sent_at`]: nowIso,
+      [`${kind}_message_id`]: messageId,
+      updated_at: nowIso,
+    })
+    .eq("user_id", userId);
+  if (result.error) throw result.error;
+};
+
+const releaseStaleClaims = async (client: SupabaseClient, kind: NoticeKind, nowIso: string) => {
+  const staleBeforeIso = new Date(Date.now() - staleClaimMs).toISOString();
+  const result = await client
+    .from("account_free_trials")
+    .update({ [`${kind}_status`]: "pending", [`${kind}_claimed_at`]: null, updated_at: nowIso })
+    .eq(`${kind}_status`, "sending")
+    .lt(`${kind}_claimed_at`, staleBeforeIso);
+  if (result.error) throw result.error;
+};
+
+const notify = async (
+  client: SupabaseClient,
+  kind: NoticeKind,
+  trials: TrialRow[],
+  recipients: Map<string, Recipient>,
+  compose: (recipient: Recipient, trial: TrialRow) => Email,
+  nowIso: string,
+) => {
+  let sent = 0;
+  let failed = 0;
+  for (const trial of trials) {
+    const recipient = recipients.get(trial.user_id);
+    if (!recipient?.email) continue;
+    try {
+      if (!(await claimNotice(client, kind, trial.user_id, nowIso))) continue;
+
+      let messageId: string | null;
+      try {
+        messageId = await sendEmail(recipient, compose(recipient, trial));
+      } catch (error) {
+        await releaseNotice(client, kind, trial.user_id, nowIso);
+        throw error;
+      }
+
+      try {
+        await markNoticeSent(client, kind, trial.user_id, messageId, nowIso);
+      } catch (error) {
+        console.error(`Free trial ${kind} was sent but not recorded and may be sent again`, error);
+        throw error;
+      }
+      sent += 1;
+    } catch (error) {
+      failed += 1;
+      console.error(`Free trial ${kind} failed`, error);
+    }
+  }
+  return { sent, failed };
 };
 
 const runSweep = async () => {
@@ -39,6 +133,7 @@ const runSweep = async () => {
   const appUrl = required("PUBLIC_APP_URL");
   const now = new Date();
   const nowIso = now.toISOString();
+  const reminderWindowEndIso = new Date(now.getTime() + reminderWindowMs).toISOString();
 
   const expired = await client
     .from("account_free_trials")
@@ -61,19 +156,22 @@ const runSweep = async () => {
     .select("user_id");
   if (archived.error) throw archived.error;
 
+  await releaseStaleClaims(client, "ending_reminder", nowIso);
+  await releaseStaleClaims(client, "ended_notice", nowIso);
+
   const reminderTrials = await client
     .from("account_free_trials")
     .select("user_id, ends_at, archive_at")
     .eq("status", "trialing")
-    .is("ending_reminder_sent_at", null)
+    .eq("ending_reminder_status", "pending")
     .gt("ends_at", nowIso)
-    .lte("ends_at", new Date(now.getTime() + reminderWindowMs).toISOString());
+    .lte("ends_at", reminderWindowEndIso);
   if (reminderTrials.error) throw reminderTrials.error;
 
   const endedTrials = await client
     .from("account_free_trials")
     .select("user_id, ends_at, archive_at")
-    .is("ended_notice_sent_at", null)
+    .eq("ended_notice_status", "pending")
     .lte("ends_at", nowIso);
   if (endedTrials.error) throw endedTrials.error;
 
@@ -87,58 +185,36 @@ const runSweep = async () => {
     for (const profile of profiles.data as Recipient[]) recipients.set(profile.user_id, profile);
   }
 
-  let reminded = 0;
-  let endedNotified = 0;
-  let failed = 0;
+  const reminderResult = await notify(
+    client,
+    "ending_reminder",
+    reminders,
+    recipients,
+    (recipient, trial) => ({
+      subject: "Your free trial ends in 3 days",
+      textContent: `${greeting(recipient)}\n\nYour 14-day free trial ends on ${formatDate(trial.ends_at)}. Choose a plan that works for you to keep your work running without interruption:\n${appUrl}/billing/plans\n`,
+    }),
+    nowIso,
+  );
 
-  for (const trial of reminders) {
-    const recipient = recipients.get(trial.user_id);
-    if (!recipient?.email) continue;
-    try {
-      await sendEmail(
-        recipient,
-        "Your free trial ends in 3 days",
-        `${greeting(recipient)}\n\nYour 14-day free trial ends on ${formatDate(trial.ends_at)}. Choose a plan that works for you to keep your work running without interruption:\n${appUrl}/billing/plans\n`,
-      );
-      const stamped = await client
-        .from("account_free_trials")
-        .update({ ending_reminder_sent_at: nowIso })
-        .eq("user_id", trial.user_id);
-      if (stamped.error) throw stamped.error;
-      reminded += 1;
-    } catch (error) {
-      failed += 1;
-      console.error("Free trial reminder failed", error);
-    }
-  }
-
-  for (const trial of ended) {
-    const recipient = recipients.get(trial.user_id);
-    if (!recipient?.email) continue;
-    try {
-      await sendEmail(
-        recipient,
-        "Your free trial has ended",
-        `${greeting(recipient)}\n\nYour free trial has ended, so your account is now disabled and read-only. Choose a plan to continue your work:\n${appUrl}/billing/plans\n\nIf you do not choose a plan, your data will be deleted on ${formatDate(trial.archive_at ?? trial.ends_at)}.\n`,
-      );
-      const stamped = await client
-        .from("account_free_trials")
-        .update({ ended_notice_sent_at: nowIso })
-        .eq("user_id", trial.user_id);
-      if (stamped.error) throw stamped.error;
-      endedNotified += 1;
-    } catch (error) {
-      failed += 1;
-      console.error("Free trial ended notice failed", error);
-    }
-  }
+  const endedResult = await notify(
+    client,
+    "ended_notice",
+    ended,
+    recipients,
+    (recipient, trial) => ({
+      subject: "Your free trial has ended",
+      textContent: `${greeting(recipient)}\n\nYour free trial has ended, so your account is now disabled and read-only. Choose a plan to continue your work:\n${appUrl}/billing/plans\n\nIf you do not choose a plan, your data will be deleted on ${formatDate(trial.archive_at ?? trial.ends_at)}.\n`,
+    }),
+    nowIso,
+  );
 
   console.log("Free trial sweep finished", {
     expired: expired.data?.length ?? 0,
     archived: archived.data?.length ?? 0,
-    reminded,
-    endedNotified,
-    failed,
+    reminded: reminderResult.sent,
+    endedNotified: endedResult.sent,
+    failed: reminderResult.failed + endedResult.failed,
   });
 };
 

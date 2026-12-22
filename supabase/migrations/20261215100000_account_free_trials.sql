@@ -3,9 +3,17 @@ create table if not exists public.account_free_trials (
   status text not null default 'trialing' check (status in ('trialing', 'read_only', 'archived')),
   started_at timestamptz not null default now(),
   ends_at timestamptz not null,
-  ending_reminder_sent_at timestamptz,
   read_only_at timestamptz,
+  ending_reminder_status text not null default 'pending'
+    check (ending_reminder_status in ('pending', 'sending', 'sent')),
+  ending_reminder_claimed_at timestamptz,
+  ending_reminder_sent_at timestamptz,
+  ending_reminder_message_id text,
+  ended_notice_status text not null default 'pending'
+    check (ended_notice_status in ('pending', 'sending', 'sent')),
+  ended_notice_claimed_at timestamptz,
   ended_notice_sent_at timestamptz,
+  ended_notice_message_id text,
   archive_at timestamptz,
   archived_at timestamptz,
   updated_at timestamptz not null default now()
