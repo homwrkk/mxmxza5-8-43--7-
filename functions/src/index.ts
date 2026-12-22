@@ -492,6 +492,7 @@ export const importBankCSV = onRequest({ region: "us-central1", timeoutSeconds: 
     return;
   }
   let activeStage: Stage = "validation";
+  let claimed = false;
   try {
     logStage("validation", correlation, { operation: "import" });
     verifyWebhook(request, raw);
@@ -499,20 +500,25 @@ export const importBankCSV = onRequest({ region: "us-central1", timeoutSeconds: 
     const client = supabase();
     activeStage = "supabase_reads";
     logStage("supabase_reads", correlation, { operation: "import", importId: payload.importId });
-    const processing = await client.from("books_bank_imports").update({ status: "processing", error_message: null }).eq("id", payload.importId).eq("organization_id", payload.organizationId).select("currency_code").single();
+    const processing = await client.from("books_bank_imports").update({ status: "processing", error_message: null }).eq("id", payload.importId).eq("organization_id", payload.organizationId).eq("status", "pending").select("currency_code").maybeSingle();
     if (processing.error) throw failure("supabase_reads", correlation, processing.error);
+    if (!processing.data) {
+      response.json({ ok: true, skipped: true, correlationId: correlation });
+      return;
+    }
+    claimed = true;
     activeStage = "b2";
-    const rows = await insertBankRows(payload.importId, payload.organizationId, processing.data.currency_code, await readImportFile(payload));
+    const staged = await insertBankRows(payload.importId, payload.organizationId, processing.data.currency_code, await readImportFile(payload));
     activeStage = "receipt_update";
-    const ready = await client.from("books_bank_imports").update({ status: "ready" }).eq("id", payload.importId).eq("organization_id", payload.organizationId);
-    if (ready.error) throw failure("receipt_update", correlation, ready.error);
-    logStage("receipt_update", correlation, { operation: "import_ready", importId: payload.importId });
-    response.json({ ok: true, rows, correlationId: correlation });
+    const { data: skipped, error: finalizeError } = await client.rpc("finalize_books_bank_import", { p_import_id: payload.importId, p_organization_id: payload.organizationId });
+    if (finalizeError) throw failure("receipt_update", correlation, finalizeError);
+    logStage("receipt_update", correlation, { operation: "import_ready", importId: payload.importId, skipped });
+    response.json({ ok: true, rows: staged - Number(skipped), skipped: Number(skipped), correlationId: correlation });
   } catch (error) {
     const failureError = (error as { envelope?: ErrorEnvelope }).envelope ? error as { envelope: ErrorEnvelope } : failure(activeStage, correlation, error);
-    if (payload.importId && payload.organizationId) {
+    if (claimed && payload.importId && payload.organizationId) {
       await supabase().from("books_bank_import_rows").delete().eq("import_id", payload.importId).eq("organization_id", payload.organizationId);
-      const failed = await supabase().from("books_bank_imports").update({ status: "failed", error_message: safeError(error) }).eq("id", payload.importId).eq("organization_id", payload.organizationId);
+      const failed = await supabase().from("books_bank_imports").update({ status: "failed", error_message: safeError(error) }).eq("id", payload.importId).eq("organization_id", payload.organizationId).eq("status", "processing");
       if (failed.error) logStage("receipt_update", correlation, { operation: "import_failed_update", importId: payload.importId, updateFailed: true });
     }
     response.status(failureError.envelope.retryable ? 500 : 400).json(failureError.envelope);

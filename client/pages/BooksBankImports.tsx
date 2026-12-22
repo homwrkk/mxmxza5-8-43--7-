@@ -20,6 +20,7 @@ type BankImport = {
   currency_code: string;
   status: "pending" | "processing" | "ready" | "failed" | "completed";
   error_message: string | null;
+  duplicate_rows_skipped: number;
   created_at: string;
 };
 
@@ -53,7 +54,7 @@ const BooksBankImports = ({ organizationId, baseCurrency }: { organizationId: st
   const loadImports = useCallback(async () => {
     const { data, error } = await supabase
       .from("books_bank_imports")
-      .select("id,file_name,currency_code,status,error_message,created_at")
+      .select("id,file_name,currency_code,status,error_message,duplicate_rows_skipped,created_at")
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false });
     if (error) {
@@ -122,7 +123,7 @@ const BooksBankImports = ({ organizationId, baseCurrency }: { organizationId: st
       const fileHash = await sha256Hex(file);
       const { data: duplicate, error: duplicateError } = await supabase
         .from("books_bank_imports")
-        .select("file_name,created_at")
+        .select("file_name,created_at,status")
         .eq("organization_id", organizationId)
         .eq("file_sha256", fileHash)
         .neq("status", "failed")
@@ -130,7 +131,14 @@ const BooksBankImports = ({ organizationId, baseCurrency }: { organizationId: st
         .maybeSingle();
       if (duplicateError) throw duplicateError;
       if (duplicate) {
-        toast({ title: "Statement already imported", description: `${duplicate.file_name} was uploaded on ${formatDate(duplicate.created_at)}.`, variant: "destructive" });
+        const stillProcessing = duplicate.status === "pending" || duplicate.status === "processing";
+        toast({
+          title: "Statement already imported",
+          description: stillProcessing
+            ? `${duplicate.file_name} is still being processed. If it stalls, it is cleared automatically and you can upload it again.`
+            : `${duplicate.file_name} was uploaded on ${formatDate(duplicate.created_at)}.`,
+          variant: "destructive",
+        });
         return;
       }
 
@@ -208,6 +216,7 @@ const BooksBankImports = ({ organizationId, baseCurrency }: { organizationId: st
                       <td className="p-4">
                         <Badge variant={item.status === "failed" ? "destructive" : item.status === "ready" ? "default" : "outline"}>{item.status}</Badge>
                         {item.status === "failed" && item.error_message && <p className="mt-1 text-xs text-destructive">{item.error_message}</p>}
+                        {item.duplicate_rows_skipped > 0 && <p className="mt-1 text-xs text-muted-foreground">{item.duplicate_rows_skipped} transactions already imported from another statement were skipped.</p>}
                       </td>
                       <td className="p-4 text-right">
                         <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedImportId(item.id)} disabled={item.status !== "ready" && item.status !== "completed"}>View rows</Button>
