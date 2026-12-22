@@ -1,7 +1,13 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 
-type TrialRow = { user_id: string; ends_at: string; archive_at: string | null };
+type TrialRow = {
+  user_id: string;
+  ends_at: string;
+  archive_at: string | null;
+  ending_reminder_attempts: number;
+  ended_notice_attempts: number;
+};
 type Recipient = { user_id: string; email: string; first_name: string | null };
 type NoticeKind = "ending_reminder" | "ended_notice";
 type Email = { subject: string; textContent: string };
@@ -10,6 +16,9 @@ const reminderWindowMs = 3 * 24 * 60 * 60 * 1000;
 const readOnlyRetentionMs = 30 * 24 * 60 * 60 * 1000;
 // Longer than the function timeout, so a claim this old can only come from a crashed run.
 const staleClaimMs = 10 * 60 * 1000;
+const maxAttempts = 3;
+
+class PermanentEmailError extends Error {}
 
 const required = (name: string): string => {
   const value = process.env[name];
@@ -33,15 +42,30 @@ const sendEmail = async (recipient: Recipient, { subject, textContent }: Email):
       textContent,
     }),
   });
-  if (!response.ok) throw new Error(`Brevo rejected the email with status ${response.status}`);
+  if (!response.ok) {
+    const message = `Brevo rejected the email with status ${response.status}`;
+    const permanent = response.status >= 400 && response.status < 500 && response.status !== 429;
+    throw permanent ? new PermanentEmailError(message) : new Error(message);
+  }
   const body = (await response.json().catch(() => ({}))) as { messageId?: string };
   return body.messageId ?? null;
 };
 
-const claimNotice = async (client: SupabaseClient, kind: NoticeKind, userId: string, nowIso: string) => {
+const claimNotice = async (
+  client: SupabaseClient,
+  kind: NoticeKind,
+  userId: string,
+  attempts: number,
+  nowIso: string,
+) => {
   const result = await client
     .from("account_free_trials")
-    .update({ [`${kind}_status`]: "sending", [`${kind}_claimed_at`]: nowIso, updated_at: nowIso })
+    .update({
+      [`${kind}_status`]: "sending",
+      [`${kind}_attempts`]: attempts,
+      [`${kind}_claimed_at`]: nowIso,
+      updated_at: nowIso,
+    })
     .eq("user_id", userId)
     .eq(`${kind}_status`, "pending")
     .select("user_id");
@@ -49,10 +73,16 @@ const claimNotice = async (client: SupabaseClient, kind: NoticeKind, userId: str
   return (result.data ?? []).length > 0;
 };
 
-const releaseNotice = async (client: SupabaseClient, kind: NoticeKind, userId: string, nowIso: string) => {
+const releaseNotice = async (
+  client: SupabaseClient,
+  kind: NoticeKind,
+  userId: string,
+  status: "pending" | "failed",
+  nowIso: string,
+) => {
   const result = await client
     .from("account_free_trials")
-    .update({ [`${kind}_status`]: "pending", [`${kind}_claimed_at`]: null, updated_at: nowIso })
+    .update({ [`${kind}_status`]: status, [`${kind}_claimed_at`]: null, updated_at: nowIso })
     .eq("user_id", userId)
     .eq(`${kind}_status`, "sending");
   if (result.error) throw result.error;
@@ -79,12 +109,23 @@ const markNoticeSent = async (
 
 const releaseStaleClaims = async (client: SupabaseClient, kind: NoticeKind, nowIso: string) => {
   const staleBeforeIso = new Date(Date.now() - staleClaimMs).toISOString();
-  const result = await client
+  const attemptsKey = `${kind}_attempts` as const;
+
+  const exhausted = await client
+    .from("account_free_trials")
+    .update({ [`${kind}_status`]: "failed", [`${kind}_claimed_at`]: null, updated_at: nowIso })
+    .eq(`${kind}_status`, "sending")
+    .lt(`${kind}_claimed_at`, staleBeforeIso)
+    .gte(attemptsKey, maxAttempts);
+  if (exhausted.error) throw exhausted.error;
+
+  const retryable = await client
     .from("account_free_trials")
     .update({ [`${kind}_status`]: "pending", [`${kind}_claimed_at`]: null, updated_at: nowIso })
     .eq(`${kind}_status`, "sending")
-    .lt(`${kind}_claimed_at`, staleBeforeIso);
-  if (result.error) throw result.error;
+    .lt(`${kind}_claimed_at`, staleBeforeIso)
+    .lt(attemptsKey, maxAttempts);
+  if (retryable.error) throw retryable.error;
 };
 
 const notify = async (
@@ -95,19 +136,22 @@ const notify = async (
   compose: (recipient: Recipient, trial: TrialRow) => Email,
   nowIso: string,
 ) => {
+  const attemptsKey = `${kind}_attempts` as const;
   let sent = 0;
   let failed = 0;
   for (const trial of trials) {
-    const recipient = recipients.get(trial.user_id);
-    if (!recipient?.email) continue;
     try {
-      if (!(await claimNotice(client, kind, trial.user_id, nowIso))) continue;
+      const attempts = trial[attemptsKey] + 1;
+      if (!(await claimNotice(client, kind, trial.user_id, attempts, nowIso))) continue;
 
       let messageId: string | null;
       try {
+        const recipient = recipients.get(trial.user_id);
+        if (!recipient?.email) throw new PermanentEmailError(`No email on profile for user ${trial.user_id}`);
         messageId = await sendEmail(recipient, compose(recipient, trial));
       } catch (error) {
-        await releaseNotice(client, kind, trial.user_id, nowIso);
+        const permanent = error instanceof PermanentEmailError || attempts >= maxAttempts;
+        await releaseNotice(client, kind, trial.user_id, permanent ? "failed" : "pending", nowIso);
         throw error;
       }
 
@@ -161,7 +205,7 @@ const runSweep = async () => {
 
   const reminderTrials = await client
     .from("account_free_trials")
-    .select("user_id, ends_at, archive_at")
+    .select("user_id, ends_at, archive_at, ending_reminder_attempts, ended_notice_attempts")
     .eq("status", "trialing")
     .eq("ending_reminder_status", "pending")
     .gt("ends_at", nowIso)
@@ -170,7 +214,7 @@ const runSweep = async () => {
 
   const endedTrials = await client
     .from("account_free_trials")
-    .select("user_id, ends_at, archive_at")
+    .select("user_id, ends_at, archive_at, ending_reminder_attempts, ended_notice_attempts")
     .eq("ended_notice_status", "pending")
     .lte("ends_at", nowIso);
   if (endedTrials.error) throw endedTrials.error;

@@ -5,12 +5,14 @@ create table if not exists public.account_free_trials (
   ends_at timestamptz not null,
   read_only_at timestamptz,
   ending_reminder_status text not null default 'pending'
-    check (ending_reminder_status in ('pending', 'sending', 'sent')),
+    check (ending_reminder_status in ('pending', 'sending', 'sent', 'failed')),
+  ending_reminder_attempts int not null default 0,
   ending_reminder_claimed_at timestamptz,
   ending_reminder_sent_at timestamptz,
   ending_reminder_message_id text,
   ended_notice_status text not null default 'pending'
-    check (ended_notice_status in ('pending', 'sending', 'sent')),
+    check (ended_notice_status in ('pending', 'sending', 'sent', 'failed')),
+  ended_notice_attempts int not null default 0,
   ended_notice_claimed_at timestamptz,
   ended_notice_sent_at timestamptz,
   ended_notice_message_id text,
