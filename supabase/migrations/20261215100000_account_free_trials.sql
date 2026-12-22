@@ -61,3 +61,31 @@ drop trigger if exists sync_account_free_trial on public.user_profiles;
 create trigger sync_account_free_trial
   after insert or update of role, service_category on public.user_profiles
   for each row execute function public.sync_account_free_trial();
+
+create or replace function public.reset_failed_trial_notices_on_email_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.account_free_trials
+     set ending_reminder_status = case when ending_reminder_status = 'failed' then 'pending' else ending_reminder_status end,
+         ending_reminder_attempts = case when ending_reminder_status = 'failed' then 0 else ending_reminder_attempts end,
+         ended_notice_status = case when ended_notice_status = 'failed' then 'pending' else ended_notice_status end,
+         ended_notice_attempts = case when ended_notice_status = 'failed' then 0 else ended_notice_attempts end,
+         updated_at = now()
+   where user_id = new.user_id
+     and (ending_reminder_status = 'failed' or ended_notice_status = 'failed');
+  return new;
+end;
+$$;
+
+revoke all on function public.reset_failed_trial_notices_on_email_change() from public, anon, authenticated;
+
+drop trigger if exists reset_failed_trial_notices_on_email_change on public.user_profiles;
+create trigger reset_failed_trial_notices_on_email_change
+  after update of email on public.user_profiles
+  for each row
+  when (old.email is distinct from new.email)
+  execute function public.reset_failed_trial_notices_on_email_change();

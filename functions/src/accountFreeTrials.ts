@@ -139,15 +139,19 @@ const notify = async (
   const attemptsKey = `${kind}_attempts` as const;
   let sent = 0;
   let failed = 0;
+  let skipped = 0;
   for (const trial of trials) {
+    const recipient = recipients.get(trial.user_id);
+    if (!recipient?.email) {
+      skipped += 1;
+      continue;
+    }
     try {
       const attempts = trial[attemptsKey] + 1;
       if (!(await claimNotice(client, kind, trial.user_id, attempts, nowIso))) continue;
 
       let messageId: string | null;
       try {
-        const recipient = recipients.get(trial.user_id);
-        if (!recipient?.email) throw new PermanentEmailError(`No email on profile for user ${trial.user_id}`);
         messageId = await sendEmail(recipient, compose(recipient, trial));
       } catch (error) {
         const permanent = error instanceof PermanentEmailError || attempts >= maxAttempts;
@@ -167,7 +171,7 @@ const notify = async (
       console.error(`Free trial ${kind} failed`, error);
     }
   }
-  return { sent, failed };
+  return { sent, failed, skipped };
 };
 
 const runSweep = async () => {
@@ -259,6 +263,7 @@ const runSweep = async () => {
     reminded: reminderResult.sent,
     endedNotified: endedResult.sent,
     failed: reminderResult.failed + endedResult.failed,
+    skippedWithoutEmail: reminderResult.skipped + endedResult.skipped,
   });
 };
 
