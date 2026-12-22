@@ -530,7 +530,7 @@ const RegisterPage: React.FC = () => {
           Select the role that best describes you to personalize your experience
         </p>
         <p className="mt-3 text-sm text-sheraton-navy">
-          Guests, managers, and external vendors start a 14-day free trial when they create their account. No credit card required.
+          Start your 14-day free trial
         </p>
       </div>
 
