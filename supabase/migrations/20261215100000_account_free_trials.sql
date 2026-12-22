@@ -81,6 +81,15 @@ begin
 end;
 $$;
 
+create table if not exists public.trial_email_reset_state (
+  id int primary key default 1 check (id = 1),
+  applied_version int not null default 0
+);
+
+insert into public.trial_email_reset_state (id) values (1) on conflict (id) do nothing;
+
+alter table public.trial_email_reset_state enable row level security;
+
 revoke all on function public.reset_failed_trial_notices_on_email_change() from public, anon, authenticated;
 
 drop trigger if exists reset_failed_trial_notices_on_email_change on public.user_profiles;

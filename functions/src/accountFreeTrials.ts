@@ -174,6 +174,32 @@ const notify = async (
   return { sent, failed, skipped };
 };
 
+const requeueFailedNoticesOnNewVersion = async (client: SupabaseClient, nowIso: string) => {
+  const version = Number(process.env.TRIAL_EMAIL_RESET_VERSION ?? 0);
+  if (!Number.isInteger(version) || version <= 0) return;
+
+  const state = await client.from("trial_email_reset_state").select("applied_version").eq("id", 1).single();
+  if (state.error) throw state.error;
+  if (version <= state.data.applied_version) return;
+
+  for (const kind of ["ending_reminder", "ended_notice"] as const) {
+    const result = await client
+      .from("account_free_trials")
+      .update({ [`${kind}_status`]: "pending", [`${kind}_attempts`]: 0, updated_at: nowIso })
+      .eq(`${kind}_status`, "failed")
+      .select("user_id");
+    if (result.error) throw result.error;
+  }
+
+  const marked = await client
+    .from("trial_email_reset_state")
+    .update({ applied_version: version })
+    .eq("id", 1)
+    .lt("applied_version", version);
+  if (marked.error) throw marked.error;
+  console.log("Free trial failed notices requeued", { version });
+};
+
 const runSweep = async () => {
   const client = createClient(required("SUPABASE_URL"), required("SUPABASE_SERVICE_ROLE_KEY"), {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -182,6 +208,8 @@ const runSweep = async () => {
   const now = new Date();
   const nowIso = now.toISOString();
   const reminderWindowEndIso = new Date(now.getTime() + reminderWindowMs).toISOString();
+
+  await requeueFailedNoticesOnNewVersion(client, nowIso);
 
   const expired = await client
     .from("account_free_trials")
