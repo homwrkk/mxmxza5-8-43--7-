@@ -37,6 +37,7 @@ Still missing:
 - Read-only status only shows a banner. Writes are not blocked at the data layer.
 - Existing accounts created before this change have no trial record and are not affected.
 - Deployment needs the Firebase secrets `SUPABASE_SERVICE_ROLE_KEY` and `BREVO_API_KEY`, the env values `SUPABASE_URL`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, and `PUBLIC_APP_URL`, and creates one Cloud Scheduler job for `accountFreeTrialsSweep`. Google gives 3 free Cloud Scheduler jobs per billing account.
+- `PUBLIC_APP_URL` is the origin users open in the browser for the live web app (for example `https://yourdomain.com`), with no trailing slash or path. It is separate from `SUPABASE_URL` (database API) and `VITE_SUPABASE_URL` (frontend backend address). Earlier Firebase functions did not read it, so a working earlier deployment does not prove it is set. Find it from the live site's address bar or the custom domain in the hosting dashboard. The Vercel address in `client/lib/authRedirect.spec.ts` is a test fixture and is not confirmed as production. Set it in `functions/.env.<firebase-project-id>` and redeploy. The reminder and ended emails link to `${PUBLIC_APP_URL}/billing/plans`, which is still a placeholder.
 
 Deferred (not required for the trial sweep to work):
 
@@ -49,7 +50,7 @@ Deferred (not required for the trial sweep to work):
   SEARCH("Free trial")
   ```
 
-  Confirm the service name in the resource dropdown if the query returns nothing. Create a log-based counter metric named `trial_sweep_failures`, then create a Cloud Monitoring alert policy on it: sum over 1 hour above 5, with email notification, named "Trial Email Failures". Pricing for user-defined metrics and alert policies was not checked against the live billing page.
+  The query is pasted into Logs Explorer and is not code in the repo. Firebase v2 functions run on Cloud Run, which is why it uses `cloud_run_revision`. The service only appears after `accountFreeTrialsSweep` has been deployed. Confirm the service name in the resource dropdown if the query returns nothing. Create a log-based counter metric named `trial_sweep_failures`, then create a Cloud Monitoring alert policy on it: sum over 1 hour above 5, with email notification, named "Trial Email Failures". Pricing for user-defined metrics and alert policies was not checked against the live billing page.
 - Enforce read-only at the data layer for `read_only` trial accounts. Currently only the banner shows.
 - Archived account deletion: either implement the 30-day deletion job or change the ended email wording so it no longer promises deletion.
 - Build `/billing/plans` to replace the placeholder in `client/pages/BillingPlansPage.tsx`.
