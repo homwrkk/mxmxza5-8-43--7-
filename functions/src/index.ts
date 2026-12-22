@@ -134,7 +134,7 @@ async function readImportFile(payload: ImportPayload): Promise<Buffer> {
   return Buffer.from(await response.arrayBuffer());
 }
 
-async function insertBankRows(importId: string, organizationId: string, csv: Buffer): Promise<number> {
+async function insertBankRows(importId: string, organizationId: string, currencyCode: string, csv: Buffer): Promise<number> {
   const records = await new Promise<BankRecord[]>((resolve, reject) => {
     const rows: BankRecord[] = [];
     const parser = parse({ columns: true, skip_empty_lines: true, trim: true, relax_column_count: true });
@@ -168,7 +168,7 @@ async function insertBankRows(importId: string, organizationId: string, csv: Buf
       transaction_date: parseDate(row[dateHeader]),
       description: row[descriptionHeader]?.trim() || "Bank transaction",
       amount: amountHeader ? parseAmount(row[amountHeader]) : parseAmount(row[creditHeader!]) - parseAmount(row[debitHeader!]),
-      currency_code: "UGX",
+      currency_code: currencyCode,
       reference: referenceHeader ? row[referenceHeader]?.trim() || null : null,
       status: "pending",
     }));
@@ -499,10 +499,10 @@ export const importBankCSV = onRequest({ region: "us-central1", timeoutSeconds: 
     const client = supabase();
     activeStage = "supabase_reads";
     logStage("supabase_reads", correlation, { operation: "import", importId: payload.importId });
-    const processing = await client.from("books_bank_imports").update({ status: "processing", error_message: null }).eq("id", payload.importId).eq("organization_id", payload.organizationId);
+    const processing = await client.from("books_bank_imports").update({ status: "processing", error_message: null }).eq("id", payload.importId).eq("organization_id", payload.organizationId).select("currency_code").single();
     if (processing.error) throw failure("supabase_reads", correlation, processing.error);
     activeStage = "b2";
-    const rows = await insertBankRows(payload.importId, payload.organizationId, await readImportFile(payload));
+    const rows = await insertBankRows(payload.importId, payload.organizationId, processing.data.currency_code, await readImportFile(payload));
     activeStage = "receipt_update";
     const ready = await client.from("books_bank_imports").update({ status: "ready" }).eq("id", payload.importId).eq("organization_id", payload.organizationId);
     if (ready.error) throw failure("receipt_update", correlation, ready.error);
@@ -511,6 +511,7 @@ export const importBankCSV = onRequest({ region: "us-central1", timeoutSeconds: 
   } catch (error) {
     const failureError = (error as { envelope?: ErrorEnvelope }).envelope ? error as { envelope: ErrorEnvelope } : failure(activeStage, correlation, error);
     if (payload.importId && payload.organizationId) {
+      await supabase().from("books_bank_import_rows").delete().eq("import_id", payload.importId).eq("organization_id", payload.organizationId);
       const failed = await supabase().from("books_bank_imports").update({ status: "failed", error_message: safeError(error) }).eq("id", payload.importId).eq("organization_id", payload.organizationId);
       if (failed.error) logStage("receipt_update", correlation, { operation: "import_failed_update", importId: payload.importId, updateFailed: true });
     }
