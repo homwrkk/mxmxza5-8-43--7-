@@ -38,6 +38,22 @@ Still missing:
 - Existing accounts created before this change have no trial record and are not affected.
 - Deployment needs the Firebase secrets `SUPABASE_SERVICE_ROLE_KEY` and `BREVO_API_KEY`, the env values `SUPABASE_URL`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, and `PUBLIC_APP_URL`, and creates one Cloud Scheduler job for `accountFreeTrialsSweep`. Google gives 3 free Cloud Scheduler jobs per billing account.
 
+Deferred (not required for the trial sweep to work):
+
+- Cloud Logging alert for sweep failures. Optional and console-only, done once after `firebase deploy --only functions`. Open Logs Explorer at console.cloud.google.com/logs with the Firebase project selected, then run:
+
+  ```
+  resource.type="cloud_run_revision"
+  resource.labels.service_name="accountfreetrialssweep"
+  severity>=ERROR
+  SEARCH("Free trial")
+  ```
+
+  Confirm the service name in the resource dropdown if the query returns nothing. Create a log-based counter metric named `trial_sweep_failures`, then create a Cloud Monitoring alert policy on it: sum over 1 hour above 5, with email notification, named "Trial Email Failures". Pricing for user-defined metrics and alert policies was not checked against the live billing page.
+- Enforce read-only at the data layer for `read_only` trial accounts. Currently only the banner shows.
+- Archived account deletion: either implement the 30-day deletion job or change the ended email wording so it no longer promises deletion.
+- Build `/billing/plans` to replace the placeholder in `client/pages/BillingPlansPage.tsx`.
+
 Agreed terms:
 
 - 14-day free trial. No card at signup. All features available.
