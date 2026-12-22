@@ -9,9 +9,12 @@ import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
 import { createClient } from "@supabase/supabase-js";
 
+export { accountFreeTrialsSweep } from "./accountFreeTrials";
+
 type BankRecord = Record<string, string>;
 type InvoicePayload = { eventType?: string; record?: { id?: string; status?: string; organization_id?: string; invoice_number?: string }; old_record?: { status?: string }; correlationId?: string; correlation_id?: string };
 type ImportPayload = { importId?: string; organizationId?: string; storageKey?: string; fileUrl?: string; correlationId?: string; correlation_id?: string };
+type ReceiptPayload = { receiptId?: string; organizationId?: string; correlationId?: string; correlation_id?: string };
 type Stage = "validation" | "supabase_reads" | "pdf" | "b2" | "receipt_update" | "brevo";
 type ErrorEnvelope = { ok: false; stage: Stage; retryable: boolean; correlationId: string; error: string };
 
@@ -73,7 +76,7 @@ function logStage(stage: Stage, correlationIdValue: string, details: Record<stri
 function safeError(error: unknown): string {
   const message = error instanceof Error ? error.message : "Books operation failed";
   return message
-    .replace(/(SUPABASE_SERVICE_ROLE_KEY|B2_APPLICATION_KEY|BREVO_API_KEY|SUPABASE_WEBHOOK_SECRET)=[^\s,;]+/gi, "$1=[redacted]")
+    .replace(/(SUPABASE_SERVICE_ROLE_KEY|B2_APPLICATION_KEY|BREVO_API_KEY|SUPABASE_WEBHOOK_SECRET|GEMINI_API_KEY)=[^\s,;]+/gi, "$1=[redacted]")
     .slice(0, 2000);
 }
 
@@ -132,7 +135,7 @@ async function readImportFile(payload: ImportPayload): Promise<Buffer> {
   return Buffer.from(await response.arrayBuffer());
 }
 
-async function insertBankRows(importId: string, organizationId: string, csv: Buffer): Promise<number> {
+async function insertBankRows(importId: string, organizationId: string, currencyCode: string, csv: Buffer): Promise<number> {
   const records = await new Promise<BankRecord[]>((resolve, reject) => {
     const rows: BankRecord[] = [];
     const parser = parse({ columns: true, skip_empty_lines: true, trim: true, relax_column_count: true });
@@ -166,7 +169,7 @@ async function insertBankRows(importId: string, organizationId: string, csv: Buf
       transaction_date: parseDate(row[dateHeader]),
       description: row[descriptionHeader]?.trim() || "Bank transaction",
       amount: amountHeader ? parseAmount(row[amountHeader]) : parseAmount(row[creditHeader!]) - parseAmount(row[debitHeader!]),
-      currency_code: "UGX",
+      currency_code: currencyCode,
       reference: referenceHeader ? row[referenceHeader]?.trim() || null : null,
       status: "pending",
     }));
@@ -462,12 +465,13 @@ export const createBooksDocumentDownloadUrl = onRequest({
       return;
     }
 
-    const [invoiceMatches, receiptMatches, expenseReceiptMatches] = await Promise.all([
+    const [invoiceMatches, receiptMatches, expenseReceiptMatches, scannedReceiptMatches] = await Promise.all([
       userClient.from("books_invoices").select("id").eq("invoice_url", documentUrl).limit(1),
       userClient.from("books_invoices").select("id").eq("receipt_url", documentUrl).limit(1),
       userClient.from("books_expenses").select("id").eq("receipt_url", documentUrl).limit(1),
+      userClient.from("books_receipts").select("id").eq("receipt_url", documentUrl).limit(1),
     ]);
-    const canDownload = [invoiceMatches, receiptMatches, expenseReceiptMatches].some(({ data }) => data?.length);
+    const canDownload = [invoiceMatches, receiptMatches, expenseReceiptMatches, scannedReceiptMatches].some(({ data }) => data?.length);
     if (!canDownload) {
       response.status(403).json({ error: "You cannot access this document" });
       return;
@@ -490,6 +494,7 @@ export const importBankCSV = onRequest({ region: "us-central1", timeoutSeconds: 
     return;
   }
   let activeStage: Stage = "validation";
+  let claimed = false;
   try {
     logStage("validation", correlation, { operation: "import" });
     verifyWebhook(request, raw);
@@ -497,22 +502,164 @@ export const importBankCSV = onRequest({ region: "us-central1", timeoutSeconds: 
     const client = supabase();
     activeStage = "supabase_reads";
     logStage("supabase_reads", correlation, { operation: "import", importId: payload.importId });
-    const processing = await client.from("books_bank_imports").update({ status: "processing", error_message: null }).eq("id", payload.importId).eq("organization_id", payload.organizationId);
+    const processing = await client.from("books_bank_imports").update({ status: "processing", error_message: null }).eq("id", payload.importId).eq("organization_id", payload.organizationId).eq("status", "pending").select("currency_code").maybeSingle();
     if (processing.error) throw failure("supabase_reads", correlation, processing.error);
+    if (!processing.data) {
+      response.json({ ok: true, skipped: true, correlationId: correlation });
+      return;
+    }
+    claimed = true;
     activeStage = "b2";
-    const rows = await insertBankRows(payload.importId, payload.organizationId, await readImportFile(payload));
+    const staged = await insertBankRows(payload.importId, payload.organizationId, processing.data.currency_code, await readImportFile(payload));
     activeStage = "receipt_update";
-    const ready = await client.from("books_bank_imports").update({ status: "ready" }).eq("id", payload.importId).eq("organization_id", payload.organizationId);
-    if (ready.error) throw failure("receipt_update", correlation, ready.error);
-    logStage("receipt_update", correlation, { operation: "import_ready", importId: payload.importId });
-    response.json({ ok: true, rows, correlationId: correlation });
+    const { data: skipped, error: finalizeError } = await client.rpc("finalize_books_bank_import", { p_import_id: payload.importId, p_organization_id: payload.organizationId });
+    if (finalizeError) throw failure("receipt_update", correlation, finalizeError);
+    logStage("receipt_update", correlation, { operation: "import_ready", importId: payload.importId, skipped });
+    response.json({ ok: true, rows: staged - Number(skipped), skipped: Number(skipped), correlationId: correlation });
   } catch (error) {
     const failureError = (error as { envelope?: ErrorEnvelope }).envelope ? error as { envelope: ErrorEnvelope } : failure(activeStage, correlation, error);
-    if (payload.importId && payload.organizationId) {
-      const failed = await supabase().from("books_bank_imports").update({ status: "failed", error_message: safeError(error) }).eq("id", payload.importId).eq("organization_id", payload.organizationId);
+    if (claimed && payload.importId && payload.organizationId) {
+      await supabase().from("books_bank_import_rows").delete().eq("import_id", payload.importId).eq("organization_id", payload.organizationId);
+      const failed = await supabase().from("books_bank_imports").update({ status: "failed", error_message: safeError(error) }).eq("id", payload.importId).eq("organization_id", payload.organizationId).eq("status", "processing");
       if (failed.error) logStage("receipt_update", correlation, { operation: "import_failed_update", importId: payload.importId, updateFailed: true });
     }
     response.status(failureError.envelope.retryable ? 500 : 400).json(failureError.envelope);
+  }
+});
+
+const receiptSecrets = [...runtimeSecrets, "GEMINI_API_KEY"];
+const RECEIPT_MODELS = { primary: "gemini-3.1-flash-lite", fallback: "gemini-3.8-flash" };
+const SUPPORTED_RECEIPT_CURRENCIES = ["UGX", "USD", "EUR", "GBP", "KES", "TZS", "RWF"];
+const RECEIPT_PROMPT = "Read this receipt. Return the vendor name, the receipt date as YYYY-MM-DD, the ISO 4217 currency code, the subtotal before tax, the tax amount, and the final total. Use plain numbers without thousands separators. Use null for any value not clearly printed. Do not guess.";
+const receiptSchema = {
+  type: "OBJECT",
+  properties: {
+    vendor: { type: "STRING", nullable: true },
+    receipt_date: { type: "STRING", nullable: true },
+    currency_code: { type: "STRING", nullable: true },
+    subtotal: { type: "NUMBER", nullable: true },
+    tax_amount: { type: "NUMBER", nullable: true },
+    total_amount: { type: "NUMBER", nullable: true },
+  },
+  required: ["vendor", "receipt_date", "currency_code", "subtotal", "tax_amount", "total_amount"],
+};
+
+type ReceiptExtraction = {
+  vendor: string | null;
+  receipt_date: string | null;
+  currency_code: string | null;
+  subtotal: number | null;
+  tax_amount: number | null;
+  total_amount: number | null;
+};
+
+function receiptMimeType(storageKey: string): string {
+  const extension = storageKey.split(".").pop()?.toLowerCase();
+  const types: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", pdf: "application/pdf" };
+  const mimeType = extension ? types[extension] : undefined;
+  if (!mimeType) throw new Error("Receipt must be a JPG, PNG, WEBP, or PDF file");
+  return mimeType;
+}
+
+async function extractReceipt(model: string, file: Buffer, mimeType: string): Promise<ReceiptExtraction> {
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": required("GEMINI_API_KEY") },
+    body: JSON.stringify({
+      contents: [{ parts: [{ inline_data: { mime_type: mimeType, data: file.toString("base64") } }, { text: RECEIPT_PROMPT }] }],
+      generationConfig: { responseMimeType: "application/json", responseSchema: receiptSchema, temperature: 0 },
+    }),
+  });
+  if (!response.ok) throw new Error(`Receipt reading failed with status ${response.status}`);
+  const body = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+  const text = body.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error("Receipt reading returned no data");
+  return JSON.parse(text) as ReceiptExtraction;
+}
+
+function receiptProblems(extraction: ReceiptExtraction): string[] {
+  const problems: string[] = [];
+  if (!extraction.total_amount || extraction.total_amount <= 0) problems.push("total not found");
+  if (!extraction.receipt_date || Number.isNaN(Date.parse(extraction.receipt_date))) problems.push("date not found");
+  if (!extraction.currency_code || !SUPPORTED_RECEIPT_CURRENCIES.includes(extraction.currency_code)) problems.push("currency not found");
+  if (extraction.subtotal != null && extraction.tax_amount != null && extraction.total_amount != null) {
+    const difference = Math.abs(extraction.subtotal + extraction.tax_amount - extraction.total_amount);
+    if (difference > Math.max(1, extraction.total_amount * 0.005)) problems.push("subtotal plus tax does not match total");
+  }
+  return problems;
+}
+
+export const processReceipt = onRequest({ region: "us-central1", timeoutSeconds: 180, memory: "1GiB", secrets: receiptSecrets }, async (request, response) => {
+  const { value, raw } = jsonBody(request);
+  const correlation = correlationId(request, value);
+  const payload = value as ReceiptPayload;
+  if (request.method !== "POST") {
+    response.status(405).json({ ok: false, correlationId: correlation, error: "POST required" });
+    return;
+  }
+  let claimed = false;
+  try {
+    verifyWebhook(request, raw);
+    if (!payload.receiptId || !payload.organizationId) throw new Error("receiptId and organizationId are required");
+    const client = supabase();
+    const processing = await client
+      .from("books_receipts")
+      .update({ status: "processing", error_message: null })
+      .eq("id", payload.receiptId)
+      .eq("organization_id", payload.organizationId)
+      .eq("status", "pending")
+      .select("storage_key")
+      .maybeSingle();
+    if (processing.error) throw processing.error;
+    if (!processing.data) {
+      response.json({ ok: true, skipped: true, correlationId: correlation });
+      return;
+    }
+    claimed = true;
+
+    const storageKey = processing.data.storage_key as string;
+    const mimeType = receiptMimeType(storageKey);
+    const file = await readObject(storageKey);
+
+    let modelUsed = RECEIPT_MODELS.primary;
+    let extraction = await extractReceipt(modelUsed, file, mimeType);
+    let problems = receiptProblems(extraction);
+    if (problems.length) {
+      modelUsed = RECEIPT_MODELS.fallback;
+      extraction = await extractReceipt(modelUsed, file, mimeType);
+      problems = receiptProblems(extraction);
+    }
+
+    const { error: updateError } = await client
+      .from("books_receipts")
+      .update({
+        status: "ready",
+        vendor: extraction.vendor,
+        receipt_date: extraction.receipt_date,
+        currency_code: extraction.currency_code,
+        subtotal_amount: extraction.subtotal,
+        tax_amount: extraction.tax_amount,
+        total_amount: extraction.total_amount,
+        model_used: modelUsed,
+        validation_notes: problems.length ? `Check before approving: ${problems.join("; ")}.` : null,
+      })
+      .eq("id", payload.receiptId)
+      .eq("organization_id", payload.organizationId)
+      .eq("status", "processing");
+    if (updateError) throw updateError;
+
+    response.json({ ok: true, modelUsed, flagged: problems.length > 0, correlationId: correlation });
+  } catch (error) {
+    const message = safeError(error);
+    if (claimed && payload.receiptId && payload.organizationId) {
+      await supabase()
+        .from("books_receipts")
+        .update({ status: "failed", error_message: message })
+        .eq("id", payload.receiptId)
+        .eq("organization_id", payload.organizationId)
+        .eq("status", "processing");
+    }
+    response.status(claimed ? 500 : 400).json({ ok: false, correlationId: correlation, error: message });
   }
 });
 

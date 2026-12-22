@@ -58,6 +58,7 @@ import PlaceholderPage from "./pages/PlaceholderPage";
 import { Toaster } from "./components/ui/sonner";
 import { Toaster as ToastRenderer } from "./components/ui/toaster";
 import PlatformHotelsPage from "./pages/PlatformHotelsPage";
+import FreeTrialBanner from "./components/layout/FreeTrialBanner";
 import "./global.css";
 
 const ConsultancyLandingPage = lazy(() => import("./pages/ConsultancyLandingPage"));
@@ -254,6 +255,7 @@ function AppShell() {
   return (
     <div className={`bg-background flex flex-col ${isViewportAuthPage ? "h-[100dvh] overflow-hidden" : "min-h-screen"}`}>
       {!isConsultancyLanding && <Header />}
+      {!isConsultancyLanding && !isViewportAuthPage && <FreeTrialBanner />}
       <main className={isViewportAuthPage ? "min-h-0 flex-1 overflow-hidden" : "flex-1"}>
         <div hidden={isLegalOverlayOpen} inert={isLegalOverlayOpen} className={isViewportAuthPage ? "h-full min-h-0" : undefined}>
           <Routes location={legalOverlayBackground ?? location}>

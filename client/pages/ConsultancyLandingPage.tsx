@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowDown,
   ArrowRight,
   ArrowUpRight,
   BookOpenCheck,
@@ -29,7 +28,7 @@ const serviceAreas = [
     icon: Workflow,
     number: "01",
     title: "Day-to-day operations",
-    description: "Clarify how tasks, service issues, checklists, evidence, and handoffs move through the team, with clearer ownership and follow-through.",
+    description: "Clarify how tasks, service issues, scheduled maintenance, evidence, and handoffs move through the team. Automated notifications keep ownership and follow-through visible.",
     note: "Built around selected task and issue workflows",
   },
   {
@@ -62,7 +61,7 @@ const deliverySteps = [
   {
     number: "03",
     title: "Set up and train",
-    description: "Configure the selected workflow, prepare roles and records, and help the named team members get comfortable using it.",
+    description: "Configure the selected workflow, including scheduled maintenance and automated notifications, prepare roles and records, and help the named team members get comfortable using it.",
   },
   {
     number: "04",
@@ -157,17 +156,16 @@ const ConsultancyLandingPage = () => {
       <main>
         <section id="top" className="relative isolate overflow-hidden bg-[#18352f] text-white">
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_8%_16%,rgba(190,143,83,0.20),transparent_40%),linear-gradient(120deg,#18352f_0%,#20473e_58%,#18352f_100%)]" />
-          <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1.04fr_.96fr] lg:gap-16 lg:py-24">
+          <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1.04fr_.96fr] lg:gap-16 lg:pb-20 lg:pt-9">
             <div className="max-w-2xl">
-              <p className="mb-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#e8b76b]"><span className="h-px w-9 bg-[#e8b76b]" />For hotel owners and operators</p>
-              <h1 className="font-serif text-[clamp(3rem,6.2vw,5.4rem)] leading-[0.98] tracking-[-0.045em]">Hospitality <span className="text-[#e8b76b]">Consulting</span></h1>
-              <p className="mt-6 max-w-xl text-xl leading-8 text-white/90 sm:text-2xl">Improve your hotel’s performance through clearer day-to-day operations and better guest experiences.</p>
-              <p className="mt-5 max-w-xl text-base leading-7 text-white/70 sm:text-lg">From booking, dining, and events to the routines that support each guest, we help hotel teams make the whole experience work better.</p>
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <a href="#discovery" className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-[#e8b76b] px-7 text-sm font-semibold text-[#18352f] transition-colors hover:bg-[#f0c985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#18352f]">Request a discovery conversation <ArrowRight className="h-4 w-4" /></a>
-                <a href="#approach" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full border border-white/20 px-7 text-sm font-medium text-white transition-colors hover:bg-white/10">Explore our approach <ArrowDown className="h-4 w-4" /></a>
+              <p className="mb-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#e8b76b]"><span className="h-px w-9 bg-[#e8b76b]" />Hospitality Consulting</p>
+              <h1 className="font-serif text-[clamp(3rem,6.2vw,5.4rem)] leading-[0.98] tracking-[-0.045em]">Better hotel performance starts with <span className="whitespace-nowrap text-[#e8b76b]">clearer workflows</span></h1>
+              <p className="mt-6 max-w-2xl text-xl leading-8 text-white/90 sm:text-[22px]">Gain strategic insights that empower your team, elevate your guest experience, and streamline your finances.</p>
+              <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+                <Link to="/register" className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-[#e8b76b] px-7 text-xl font-semibold text-[#18352f] sm:px-[48px] sm:text-lg transition-colors hover:bg-[#f0c985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#18352f]">Start free trial <ArrowRight className="h-[1.25em] w-[1.25em]" /></Link>
+                <p className="text-center text-base text-[#8ff0c6] sm:text-left">14-day free trial. No credit card required.</p>
               </div>
-              <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3 border-t border-white/15 pt-6 text-xs uppercase tracking-[0.12em] text-white/55">
+              <div className="mt-10 flex flex-col gap-3 border-t border-white/15 pt-6 text-xs uppercase tracking-[0.12em] text-white/55">
                 <span className="flex items-center gap-2"><Check className="h-4 w-4 text-[#e8b76b]" />Guest experience and operations</span>
                 <span className="flex items-center gap-2"><Check className="h-4 w-4 text-[#e8b76b]" />Strategy shaped around your hotel</span>
                 <span className="flex items-center gap-2"><Check className="h-4 w-4 text-[#e8b76b]" />Practical workflows and follow-through</span>
@@ -177,7 +175,7 @@ const ConsultancyLandingPage = () => {
             <div className="relative mx-auto w-full max-w-[610px] lg:ml-auto">
               <div className="absolute -left-5 -top-5 h-28 w-28 rounded-full border border-[#e8b76b]/35 sm:-left-8 sm:-top-8 sm:h-40 sm:w-40" />
               <div className="relative overflow-hidden rounded-[2rem] border border-white/15 bg-white/5 p-2 shadow-2xl shadow-black/25">
-                <img src="/images/hospitality-operations.jpg" alt="A thoughtfully designed hotel reception, representing the guest and team experience behind hotel operations." className="h-[390px] w-full rounded-[1.5rem] object-cover object-center sm:h-[500px]" fetchPriority="high" />
+                <img src="/images/hospitality-hero.jpg" alt="A hotel receptionist showing photos on a tablet to a guest at the front desk." className="h-[390px] w-full rounded-[1.5rem] object-cover object-center sm:h-[500px]" fetchPriority="high" />
                 <div className="absolute inset-x-2 bottom-2 rounded-b-[1.5rem] bg-gradient-to-t from-[#102820]/95 via-[#102820]/65 to-transparent px-6 pb-6 pt-24 sm:px-8 sm:pb-8">
                   <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e8b76b]">Hospitality, experienced end to end</p>
                   <p className="mt-2 max-w-sm font-serif text-2xl leading-tight text-white sm:text-3xl">Guest experience and hotel operations work together.</p>
@@ -193,7 +191,6 @@ const ConsultancyLandingPage = () => {
               </div>
             </div>
           </div>
-          <div className="mx-auto max-w-7xl px-5 pb-6 sm:px-8 sm:pb-9"><p className="text-[10px] leading-5 text-white/45">Image for illustration. No client results or performance figures are implied.</p></div>
         </section>
 
         <section id="approach" className="scroll-mt-24 px-5 pb-20 pt-28 sm:px-8 sm:pb-28 sm:pt-36">
@@ -204,11 +201,11 @@ const ConsultancyLandingPage = () => {
             </div>
             <div className="max-w-2xl">
               <p className="text-lg leading-8 text-[#18352f]/75">Hotel performance is shaped by both what guests experience and how the property operates every day. We look at the full picture: guest journeys such as booking, dining, and events, alongside the team workflows, service follow-through, and records that help deliver them.</p>
-              <p className="mt-5 text-base leading-7 text-[#18352f]/65">We discover what can improve, develop a suitable strategy, and provide personalized solutions to improve your operations and guest experience. You remain in charge of your operating decisions, which we can also manage for you if you choose.</p>
+              <p className="mt-5 text-base leading-7 text-[#18352f]/65">Clearer workflows make the work visible: tasks, evidence, and team reviews show what is happening day to day. Live, team-level insight turns that record into decisions, monitoring, and improvement across operations, guest experience, and finances. You remain in charge of your operating decisions.</p>
               <div className="mt-8 grid gap-4 border-t border-[#18352f]/15 pt-7 sm:grid-cols-3">
                 <div><p className="font-serif text-2xl">Guest experience</p><p className="mt-2 text-sm leading-6 text-[#18352f]/60">Booking, dining, events, and service touchpoints.</p></div>
                 <div><p className="font-serif text-2xl">Operations</p><p className="mt-2 text-sm leading-6 text-[#18352f]/60">The team workflows and records behind delivery.</p></div>
-                <div><p className="font-serif text-2xl">Performance</p><p className="mt-2 text-sm leading-6 text-[#18352f]/60">A joined-up view of what the hotel wants to improve.</p></div>
+                <div><p className="font-serif text-2xl">Performance</p><p className="mt-2 text-sm leading-6 text-[#18352f]/60">Live, team-level insight from visible workflows to guide decisions and improvement.</p></div>
               </div>
             </div>
           </div>
@@ -251,7 +248,7 @@ const ConsultancyLandingPage = () => {
               <div className="p-7 sm:p-10 lg:p-12">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e8b76b]">Measured with care</p>
                 <h3 className="mt-4 font-serif text-3xl leading-tight sm:text-4xl">Make progress visible in the work.</h3>
-                <p className="mt-5 text-sm leading-7 text-white/65">Before implementation, we agree how progress will be reviewed and which available records can support that review. Measures are chosen with your hotel and should reflect the guest experience or operational outcome you want to improve.</p>
+                <p className="mt-5 text-sm leading-7 text-white/65">Before implementation, we agree how progress will be reviewed, using live records from tasks, evidence, and team reviews. Measures are chosen with your hotel and should reflect the guest experience or operational outcome you want to improve.</p>
               </div>
               <div className="grid gap-px bg-white/10 sm:grid-cols-2">
                 {measures.map((measure) => <div key={measure} className="flex items-start gap-3 bg-[#18352f] p-6 sm:p-8"><ClipboardCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#e8b76b]" /><p className="text-sm leading-6 text-white/80">{measure}</p></div>)}
