@@ -28,14 +28,15 @@ Implemented:
 
 - Trial record created when a guest, manager, or external vendor profile is saved (`supabase/migrations/20261215100000_account_free_trials.sql`). Internal staff get no trial.
 - Countdown banner in the last 3 days, plus read-only and archived notices (`client/components/layout/FreeTrialBanner.tsx`).
-- 15-minute sweep (`supabase/migrations/20261215110000_account_free_trials_schedule.sql`, `supabase/functions/account-free-trials/index.ts`) that sends the 3-day reminder and ended email through Brevo, marks trials read-only at expiry, and archives read-only accounts 30 days later.
+- 15-minute Firebase sweep (`functions/src/accountFreeTrials.ts`, `accountFreeTrialsSweep`) that marks expired trials read-only, archives read-only accounts 30 days later, and sends the 3-day reminder and ended email through Brevo. Notice timestamps are stamped only after a successful send, so failed sends retry on the next run.
+- Postgres fallback (`supabase/migrations/20261215110000_account_free_trials_schedule.sql`) runs every 15 minutes through pg_cron and only changes status for trials or read-only accounts Firebase has missed for 30 minutes. It sends no email, so ended notices wait for Firebase to recover.
 
 Still missing:
 
 - `client/pages/BillingPlansPage.tsx` still shows placeholder upgrade alerts. No plan purchase or card capture exists yet.
 - Read-only status only shows a banner. Writes are not blocked at the data layer.
 - Existing accounts created before this change have no trial record and are not affected.
-- Deployment needs the `account_free_trials_secret` vault secret, the `app.account_free_trials_url` setting, and the Edge Function secrets `ACCOUNT_FREE_TRIALS_SECRET`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, and `PUBLIC_APP_URL`.
+- Deployment needs the Firebase secrets `SUPABASE_SERVICE_ROLE_KEY` and `BREVO_API_KEY`, the env values `SUPABASE_URL`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, and `PUBLIC_APP_URL`, and creates one Cloud Scheduler job for `accountFreeTrialsSweep`. Google gives 3 free Cloud Scheduler jobs per billing account.
 
 Agreed terms:
 
