@@ -76,8 +76,11 @@ const BooksBankImports = ({ organizationId, baseCurrency }: { organizationId: st
     return () => window.clearInterval(timer);
   }, [hasActiveImport, loadImports]);
 
+  const selectedImport = imports.find((item) => item.id === selectedImportId);
+  const selectedIsReady = selectedImport?.status === "ready" || selectedImport?.status === "completed";
+
   useEffect(() => {
-    if (!selectedImportId) {
+    if (!selectedImportId || !selectedIsReady) {
       setRows([]);
       return;
     }
@@ -100,7 +103,7 @@ const BooksBankImports = ({ organizationId, baseCurrency }: { organizationId: st
     return () => {
       cancelled = true;
     };
-  }, [organizationId, selectedImportId, toast]);
+  }, [organizationId, selectedImportId, selectedIsReady, toast]);
 
   const uploadStatement = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -164,8 +167,6 @@ const BooksBankImports = ({ organizationId, baseCurrency }: { organizationId: st
       setUploading(false);
     }
   };
-
-  const selectedImport = imports.find((item) => item.id === selectedImportId);
 
   return (
     <div className="space-y-6">
